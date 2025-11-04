@@ -32,12 +32,12 @@ class SecurityUtils {
     const cipher = crypto.createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), Buffer.from(iv, 'hex'));
     let encrypted = cipher.update(text, 'utf8', 'hex');
     encrypted += cipher.final('hex');
-    
+
     const authTag = cipher.getAuthTag();
-    
+
     return {
       encryptedData: encrypted,
-      authTag: authTag.toString('hex')
+      authTag: authTag.toString('hex'),
     };
   }
 
@@ -49,10 +49,10 @@ class SecurityUtils {
 
     const decipher = crypto.createDecipheriv('aes-256-gcm', Buffer.from(key, 'hex'), Buffer.from(iv, 'hex'));
     decipher.setAuthTag(Buffer.from(authTag, 'hex'));
-    
+
     let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
-    
+
     return decrypted;
   }
 
@@ -66,7 +66,7 @@ class SecurityUtils {
   // Format phone number to Nigerian standard
   static formatPhoneNumber(phone) {
     const cleaned = phone.replace(/\D/g, '');
-    
+
     if (cleaned.startsWith('234') && cleaned.length === 13) {
       return `0${cleaned.slice(3)}`;
     } else if (cleaned.startsWith('+234') && cleaned.length === 14) {
@@ -74,7 +74,7 @@ class SecurityUtils {
     } else if (cleaned.startsWith('0') && cleaned.length === 11) {
       return cleaned;
     }
-    
+
     return phone;
   }
 
@@ -86,11 +86,11 @@ class SecurityUtils {
 
     // Check for disposable email domains
     const disposableDomains = [
-      'tempmail.com', 'guerrillamail.com', 'mailinator.com', 
+      'tempmail.com', 'guerrillamail.com', 'mailinator.com',
       '10minutemail.com', 'throwaway.com', 'fake.com',
-      'yopmail.com', 'trashmail.com', 'disposable.com'
+      'yopmail.com', 'trashmail.com', 'disposable.com',
     ];
-    
+
     const domain = email.split('@')[1].toLowerCase();
     if (disposableDomains.includes(domain)) {
       return false;
@@ -108,7 +108,7 @@ class SecurityUtils {
       hasNumbers: /\d/.test(password),
       hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(password),
     };
-    
+
     const strength = Object.values(requirements).filter(Boolean).length;
     const isStrong = strength >= 4;
 
@@ -116,26 +116,26 @@ class SecurityUtils {
       isValid: isStrong,
       score: strength,
       requirements,
-      feedback: isStrong ? [] : this.getPasswordFeedback(requirements)
+      feedback: isStrong ? [] : this.getPasswordFeedback(requirements),
     };
   }
 
   static getPasswordFeedback(requirements) {
     const feedback = [];
-    
-    if (!requirements.minLength) feedback.push('Password must be at least 8 characters long');
-    if (!requirements.hasUpperCase) feedback.push('Include at least one uppercase letter');
-    if (!requirements.hasLowerCase) feedback.push('Include at least one lowercase letter');
-    if (!requirements.hasNumbers) feedback.push('Include at least one number');
-    if (!requirements.hasSpecialChar) feedback.push('Include at least one special character');
-    
+
+    if (!requirements.minLength) {feedback.push('Password must be at least 8 characters long');}
+    if (!requirements.hasUpperCase) {feedback.push('Include at least one uppercase letter');}
+    if (!requirements.hasLowerCase) {feedback.push('Include at least one lowercase letter');}
+    if (!requirements.hasNumbers) {feedback.push('Include at least one number');}
+    if (!requirements.hasSpecialChar) {feedback.push('Include at least one special character');}
+
     return feedback;
   }
 
   // Sanitize input to prevent XSS
   static sanitizeInput(input) {
-    if (typeof input !== 'string') return input;
-    
+    if (typeof input !== 'string') {return input;}
+
     return input
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -149,19 +149,19 @@ class SecurityUtils {
   // Validate and sanitize object inputs
   static sanitizeObject(obj) {
     const sanitized = {};
-    
+
     for (const [key, value] of Object.entries(obj)) {
       if (typeof value === 'string') {
         sanitized[key] = this.sanitizeInput(value);
       } else if (Array.isArray(value)) {
-        sanitized[key] = value.map(item => 
-          typeof item === 'string' ? this.sanitizeInput(item) : item
+        sanitized[key] = value.map(item =>
+          typeof item === 'string' ? this.sanitizeInput(item) : item,
         );
       } else {
         sanitized[key] = value;
       }
     }
-    
+
     return sanitized;
   }
 
@@ -176,11 +176,11 @@ class SecurityUtils {
   static generateOTP(length = 6) {
     const digits = '0123456789';
     let OTP = '';
-    
+
     for (let i = 0; i < length; i++) {
       OTP += digits[Math.floor(Math.random() * 10)];
     }
-    
+
     return OTP;
   }
 
@@ -189,11 +189,11 @@ class SecurityUtils {
     // List of known VPN/Tor IP ranges (simplified example)
     const suspiciousRanges = [
       '185.107.56.0/24', // Example suspicious range
-      '192.168.0.0/16',  // Private network
-      '10.0.0.0/8',      // Private network
-      '172.16.0.0/12',   // Private network
+      '192.168.0.0/16', // Private network
+      '10.0.0.0/8', // Private network
+      '172.16.0.0/12', // Private network
     ];
-    
+
     // In production, integrate with IP reputation service
     return suspiciousRanges.some(range => this.isIPInRange(ip, range));
   }
@@ -211,7 +211,7 @@ class SecurityUtils {
     return {
       entropy,
       strength: entropy > 80 ? 'strong' : entropy > 60 ? 'medium' : 'weak',
-      bits: Math.log2(Math.pow(95, password.length)) // 95 possible characters
+      bits: Math.log2(Math.pow(95, password.length)), // 95 possible characters
     };
   }
 

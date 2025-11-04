@@ -11,8 +11,8 @@ class Database {
 
   async connectMongoDB() {
     try {
-      const MONGODB_URI = process.env.NODE_ENV === 'test' 
-        ? process.env.MONGODB_TEST_URI 
+      const MONGODB_URI = process.env.NODE_ENV === 'test'
+        ? process.env.MONGODB_TEST_URI
         : process.env.MONGODB_URI;
 
       if (!MONGODB_URI) {
@@ -143,7 +143,7 @@ const database = new Database();
 // Graceful shutdown
 const gracefulShutdown = async (signal) => {
   logger.info(`Received ${signal}. Starting graceful shutdown...`);
-  
+
   try {
     await database.disconnect();
     logger.info('Database connections closed gracefully');

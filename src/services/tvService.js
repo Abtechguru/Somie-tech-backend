@@ -6,8 +6,8 @@ async function fetchChannels(provider) {
     channels: [
       { id: 'CH001', name: 'News Network' },
       { id: 'CH002', name: 'Sports Channel' },
-      { id: 'CH003', name: 'Movie Central' }
-    ]
+      { id: 'CH003', name: 'Movie Central' },
+    ],
   };
 }
 

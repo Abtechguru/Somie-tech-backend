@@ -1,0 +1,13 @@
+# Build output
+dist/
+build/
+
+# Dependencies
+node_modules/
+
+# Coverage reports
+coverage/
+
+# Compiled files
+*.min.js
+*.dev.js

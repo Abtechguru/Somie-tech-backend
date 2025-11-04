@@ -1,6 +1,6 @@
 // Very small in-memory rate limiter (not suitable for production)
 // Options: { windowMs: number, max: number }
-module.exports = function rateLimiter(options) {
+export default function rateLimiter(options) {
   const windowMs = (options && options.windowMs) || 60000; // 1 minute
   const max = (options && options.max) || 60; // requests per window
   const hits = new Map();
@@ -26,4 +26,4 @@ module.exports = function rateLimiter(options) {
       next(err);
     }
   };
-};
+}

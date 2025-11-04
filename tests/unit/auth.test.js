@@ -13,6 +13,6 @@ function run() {
   console.log('tests/unit/auth.test.js passed');
 }
 
-if (require.main === module) run();
+if (require.main === module) {run();}
 
 module.exports = run;

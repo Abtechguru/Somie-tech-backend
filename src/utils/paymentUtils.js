@@ -10,7 +10,7 @@ async function processPayment({ amount, currency = 'USD', source }) {
     amount,
     currency,
     source,
-    status: 'succeeded'
+    status: 'succeeded',
   };
 }
 

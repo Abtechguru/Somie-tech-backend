@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
-import xss from 'xss-clean';
+import xss from 'xss';
 import cookieParser from 'cookie-parser';
 import userAgent from 'express-useragent';
 import requestIp from 'request-ip';
@@ -12,11 +12,11 @@ import requestIp from 'request-ip';
 // Config and utilities
 import database from './config/database.js';
 import logger from './utils/logger.js';
-import { errorHandler } from './middleware/errorHandler.js';
-import { requestLogger } from './middleware/requestLogger.js';
-import { rateLimiter } from './middleware/rateLimiter.js';
+import errorHandler from './middleware/errorHandler.js';
+import requestLogger from './middleware/requestLogger.js';
+import rateLimiter from './middleware/rateLimiter.js';
 
-// Import routes
+// Import routes (use createRequire to load legacy CommonJS route modules)
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import walletRoutes from './routes/wallet.js';
@@ -25,6 +25,8 @@ import billRoutes from './routes/bills.js';
 import posRoutes from './routes/pos.js';
 import adminRoutes from './routes/admin.js';
 import vendorRoutes from './routes/vendor.js';
+
+
 
 // Initialize express app
 const app = express();
@@ -35,18 +37,18 @@ const app = express();
 
 // Set security headers with Helmet
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
-      defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https:"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "https:"],
-      fontSrc: ["'self'", "https:", "data:"],
-      objectSrc: ["'none'"],
-      mediaSrc: ["'self'"],
-      frameSrc: ["'none'"],
+      defaultSrc: ['\'self\''],
+      styleSrc: ['\'self\'', '\'unsafe-inline\'', 'https:'],
+      scriptSrc: ['\'self\'', '\'unsafe-inline\''],
+      imgSrc: ['\'self\'', 'data:', 'https:'],
+      connectSrc: ['\'self\'', 'https:'],
+      fontSrc: ['\'self\'', 'https:', 'data:'],
+      objectSrc: ['\'none\''],
+      mediaSrc: ['\'self\''],
+      frameSrc: ['\'none\''],
     },
   },
   hsts: {
@@ -60,10 +62,10 @@ app.use(helmet({
 const corsOptions = {
   origin: function (origin, callback) {
     const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [];
-    
+
     // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
-    
+    if (!origin) {return callback(null, true);}
+
     if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
@@ -80,25 +82,27 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Rate limiting (skip for health checks)
+// Create a rate limiter instance
+const apiRateLimiter = rateLimiter();
 app.use('/api/', (req, res, next) => {
-  if (req.path === '/health') return next();
-  rateLimiter(req, res, next);
+  if (req.path === '/health') {return next();}
+  apiRateLimiter(req, res, next);
 });
 
 // Trust proxy for rate limiting and IP detection
 app.set('trust proxy', 1);
 
 // Body parsing middleware with limits
-app.use(express.json({ 
+app.use(express.json({
   limit: '10mb',
   verify: (req, res, buf) => {
     req.rawBody = buf;
-  }
+  },
 }));
-app.use(express.urlencoded({ 
-  extended: true, 
+app.use(express.urlencoded({
+  extended: true,
   limit: '10mb',
-  parameterLimit: 100 
+  parameterLimit: 100,
 }));
 app.use(cookieParser());
 
@@ -107,22 +111,59 @@ app.use(mongoSanitize({
   replaceWith: '_',
   onSanitize: ({ key, req }) => {
     logger.security.suspiciousActivity(
-      req.user?.id || 'unknown', 
-      requestIp.getClientIp(req), 
-      'NOSQL_INJECTION_ATTEMPT', 
-      { key, path: req.path }
+      req.user?.id || 'unknown',
+      requestIp.getClientIp(req),
+      'NOSQL_INJECTION_ATTEMPT',
+      { key, path: req.path },
     );
-  }
+  },
 }));
 
 // Data sanitization against XSS
-app.use(xss());
+// The `xss-clean` package was removed; use `xss` to provide a lightweight sanitizer
+// and apply it to incoming strings in body, query and params.
+function xssSanitizeMiddleware(req, _res, next) {
+  const filter = (val) => {
+    if (typeof val === 'string') {
+      return xss(val);
+    }
+    if (Array.isArray(val)) {
+      return val.map(filter);
+    }
+    if (val && typeof val === 'object') {
+      Object.keys(val).forEach((k) => {
+        val[k] = filter(val[k]);
+      });
+      return val;
+    }
+    return val;
+  };
+
+  try {
+    if (req.body) {
+      filter(req.body);
+    }
+    if (req.query) {
+      filter(req.query);
+    }
+    if (req.params) {
+      filter(req.params);
+    }
+  } catch (e) {
+    // If sanitization fails, log and continue — input validation will catch issues later
+    logger.warn('XSS sanitization failure', { error: e && e.message });
+  }
+
+  next();
+}
+
+app.use(xssSanitizeMiddleware);
 
 // Prevent parameter pollution
 app.use(hpp({
   whitelist: [
-    'page', 'limit', 'sort', 'fields', 'search', 'status', 'type', 'category'
-  ]
+    'page', 'limit', 'sort', 'fields', 'search', 'status', 'type', 'category',
+  ],
 }));
 
 // Compression middleware
@@ -134,7 +175,7 @@ app.use(requestIp.mw());
 
 // Request logging (skip for health checks)
 app.use((req, res, next) => {
-  if (req.path === '/health') return next();
+  if (req.path === '/health') {return next();}
   requestLogger(req, res, next);
 });
 
@@ -170,6 +211,7 @@ app.use('/api/v1/pos', posRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/vendor', vendorRoutes);
 
+
 // ========================
 // ERROR HANDLING
 // ========================
@@ -180,7 +222,7 @@ app.all('*', (req, res) => {
     path: req.originalUrl,
     method: req.method,
     ip: requestIp.getClientIp(req),
-    userAgent: req.useragent?.source
+    userAgent: req.useragent?.source,
   });
 
   res.status(404).json({

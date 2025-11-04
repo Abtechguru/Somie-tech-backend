@@ -11,25 +11,25 @@ const logFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
   winston.format.json(),
-  winston.format.prettyPrint()
+  winston.format.prettyPrint(),
 );
 
 // Security: Redact sensitive information
 const redactFormat = winston.format((info) => {
   const sensitiveFields = ['password', 'token', 'authorization', 'cardNumber', 'cvv', 'pin'];
-  
+
   sensitiveFields.forEach(field => {
     if (info[field]) {
       info[field] = '***REDACTED***';
     }
   });
-  
+
   if (info.message && typeof info.message === 'string') {
     sensitiveFields.forEach(field => {
       info.message = info.message.replace(new RegExp(field, 'gi'), '***REDACTED***');
     });
   }
-  
+
   return info;
 });
 
@@ -38,7 +38,7 @@ const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
   format: winston.format.combine(
     redactFormat(),
-    logFormat
+    logFormat,
   ),
   defaultMeta: { service: 'somietech-backend' },
   transports: [
@@ -52,7 +52,7 @@ const logger = winston.createLogger({
       handleExceptions: true,
       handleRejections: true,
     }),
-    
+
     // Write all logs with importance level of `info` or less to `combined.log`
     new winston.transports.DailyRotateFile({
       filename: path.join(__dirname, '../../logs/combined-%DATE%.log'),
@@ -74,7 +74,7 @@ if (process.env.NODE_ENV !== 'production') {
         return `${timestamp} [${level}]: ${message} ${
           Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''
         }`;
-      })
+      }),
     ),
   }));
 }
@@ -111,7 +111,7 @@ logger.security = {
       timestamp: new Date().toISOString(),
     });
   },
-  
+
   failedLogin: (email, ip, userAgent) => {
     logger.warn('Failed Login Attempt', {
       type: 'AUTH_FAILURE',
@@ -121,7 +121,7 @@ logger.security = {
       timestamp: new Date().toISOString(),
     });
   },
-  
+
   successfulLogin: (userId, ip, userAgent) => {
     logger.info('Successful Login', {
       type: 'AUTH_SUCCESS',
@@ -131,7 +131,7 @@ logger.security = {
       timestamp: new Date().toISOString(),
     });
   },
-  
+
   transaction: (transactionId, userId, amount, type, status) => {
     logger.info('Transaction Processed', {
       type: 'TRANSACTION',

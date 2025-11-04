@@ -1,7 +1,8 @@
-const express = require('express');
+import express from 'express';
+import adminController from '../controllers/adminController.js';
+
 const router = express.Router();
-const adminController = require('../controllers/adminController');
 
 router.get('/dashboard', adminController.dashboard);
 
-module.exports = router;
+export default router;

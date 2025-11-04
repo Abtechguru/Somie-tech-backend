@@ -1,8 +1,9 @@
-const express = require('express');
+import express from 'express';
+import posController from '../controllers/posController.js';
+
 const router = express.Router();
-const posController = require('../controllers/posController');
 
 router.get('/status', posController.status);
 router.post('/process', posController.processPayment);
 
-module.exports = router;
+export default router;

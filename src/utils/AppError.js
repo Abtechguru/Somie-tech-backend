@@ -1,5 +1,5 @@
 // AppError: small error class for controlled failures
-class AppError extends Error {
+export class AppError extends Error {
   constructor(message, statusCode = 500) {
     super(message);
     this.statusCode = statusCode;
@@ -9,4 +9,4 @@ class AppError extends Error {
   }
 }
 
-module.exports = AppError;
+export default AppError;
